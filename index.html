@@ -2117,8 +2117,9 @@ body.adm-kpi #dssNav { display: none !important; }
     body.dt-peran #dssBody, body.dt-peran #admBody, body.dt-peran #fdaBody { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 16px; align-items: start; }
     body.dt-peran #dssBody > *, body.dt-peran #admBody > *, body.dt-peran #fdaBody > * { grid-column: 1 / -1; min-width: 0; }
     body.dt-peran #dssBody > .hero, body.dt-peran #admBody > .hero, body.dt-peran #dssBody > .tdh, body.dt-peran #admBody > .tdh,
-    body.dt-peran #dssBody > .dv-dsr, body.dt-peran #dssBody > .dv-prob, body.dt-peran #admBody > .dv-prob,
-    body.dt-peran #dssBody > .aas-pendc, body.dt-peran #dssBody > .aas-tools-sec { grid-column: span 3; }
+    body.dt-peran #dssBody > .dv-dsr, body.dt-peran #dssBody > .dv-prob, body.dt-peran #admBody > .dv-prob { grid-column: span 3; }
+    /* fold-aasm (7 Des, user cek Fold: "Perlu tindakan Anda" & "Alat" berdampingan tidak sejajar, berantakan) -> keduanya selebar penuh, Alat AASM 4 ubin sebaris */
+    body.dt-peran #dssBody > .aas-tools-sec .tool-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     body.dt-peran #dssBody > .aas-dc { grid-column: span 2; }
     body.dt-peran #dssBody > .hero, body.dt-peran #admBody > .hero { min-height: 0; }
     body.dt-peran .hero .kpi-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
