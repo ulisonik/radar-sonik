@@ -3500,12 +3500,12 @@ body.adm-kpi #dssNav { display: none !important; }
     if (S.past && S.pastLive) { S.pastLive.data = res; S.lastLoad = Date.now(); return; }
     var firstTime = !S.data; document.body.classList.remove('no-data'); var lf0 = $('loadFail'); if (lf0) lf0.remove();
     var verBeda = !cachedAt && S.data && res.dver && S.data.dver !== res.dver; /* ds-valid salesman: ada upload baru -> data SEMUA menu dibuang & dimuat ulang (dulu hanya Sinkron manual; muat ulang otomatis menyisakan data menu lama) */
-    S.data = res; S.lastLoad = Date.now(); S.offline = !!cachedAt; S.offAt = cachedAt || 0;
+    var jrBeda = !cachedAt && S.data && (S.data.jrV || '') !== (res.jrV || ''); /* jr-segar */ S.data = res; S.lastLoad = Date.now(); S.offline = !!cachedAt; S.offAt = cachedAt || 0;
     if (firstTime) { var t = todayName(), has = res.outlets.some(function (o) { return String(o.hari).toLowerCase() === t.toLowerCase(); }); S.day = has ? t : 'Semua'; }
     if (cachedAt) setSync('warn', 'Offline · data ' + offTime(cachedAt)); else setSync('ok', 'Sinkron ' + clockWIT(res.serverTime));
     $('helloName').textContent = VW() ? 'Memantau ' + dispName(res.me) : greeting() + ', ' + dispName(res.me);
     $('helloSub').textContent = res.me.distName;
-    if (manual || verBeda) { S.f = {}; S.fe = {}; } /* sama dgn Sinkron manual; preloadF() lalu memuat ulang semua menu */
+    if (manual || verBeda) { S.f = {}; S.fe = {}; } /* sama dgn Sinkron manual; preloadF() lalu memuat ulang semua menu */ else if (jrBeda && F('jr')) fetchF('jr');
     renderAll();
     if (firstTime && S.restoreView) { var rv0 = S.restoreView; S.restoreView = ''; showView(rv0); }
     preloadF();
@@ -7280,7 +7280,7 @@ body.adm-kpi #dssNav { display: none !important; }
     if (ev === 'drop') { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) ecuPick(f); } }); });
   window.__ecuTest = { st: function () { return ECU; }, parse: ecuParse, check: ecuCheckP, pick: ecuPick, paint: ecuPaint };
   window.__rptTest = { model: rptModel, pdf: rptPdf, ctx: rptCurrentCtx, txt: rptTxt };
-  window.__dvTest = { get S() { return S; }, du: function () { return dsDu(); }, duRinci: function () { return dsDuRinci(); }, /* rev14des-1 */ problems: dvProblems, focus: dvFocus, wd: dvWd, D: dvD, re: dvRe, hero: heroBuild, go: PENG_GO, FD: FD, dsQuiet: function (d) { return dsQuiet(d); }, dsVerChanged: function (r) { return dsVerChanged(r); }, dsState: function () { return dsState(); }, dsTick: function () { return dsTick(); }, logout: function (m) { return logout(m); } }; /* khusus uji (pace-wkt, peng-banner) */
+  window.__dvTest = { load: function () { load(false); }, snVer: snVer, snSame: snSame, dsVerCheck: dsVerCheck, smVerCheck: smVerCheck, get S() { return S; }, du: function () { return dsDu(); }, duRinci: function () { return dsDuRinci(); }, /* rev14des-1 */ problems: dvProblems, focus: dvFocus, wd: dvWd, D: dvD, re: dvRe, hero: heroBuild, go: PENG_GO, FD: FD, dsQuiet: function (d) { return dsQuiet(d); }, dsVerChanged: function (r) { return dsVerChanged(r); }, dsState: function () { return dsState(); }, dsTick: function () { return dsTick(); }, logout: function (m) { return logout(m); } }; /* khusus uji (pace-wkt, peng-banner) */
   /* rf-role (5 Nov 2026): Pengajuan Outlet di layar DSS/Admin memakai #fdHost salesman yang sama + pemilih salesman */
   var RF = { on: false, as: '', roster: null, rl: false };
   function rfHome() { var h = $('fdHost'), ob = $('outletBody'); if (!h && ob) { h = document.createElement('div'); h.id = 'fdHost'; h.hidden = true; ob.parentNode.insertBefore(h, ob.nextSibling); FD.mounted = false; } /* terhapus bersama layar peran -> bangun ulang */ if (h && ob && h.parentNode !== ob.parentNode) ob.parentNode.insertBefore(h, ob.nextSibling); RF.on = false; }
@@ -9311,7 +9311,8 @@ body.adm-kpi #dssNav { display: none !important; }
   /* rev9des-1 (9 Des 2026, masukan Admin: "Menyiapkan data DSR" mengganggu saat mau kirim cepat): tiap foto DSR dicatat VERSI DATA distributornya (dverBy, berubah tiap upload).
      Versi sama + dimuat hari ini = isinya masih yang terbaru -> dianggap SIAP; pembaruan berkala 15 menit tetap jalan di latar (S.aasSoft) tanpa mengunci laporan.
      Versi beda / beda hari / Sinkron manual = wajib dimuat ulang dulu seperti sebelumnya. */
-  function snVer(id, dss) { var X = dss || S.dss; if (!X) return ''; var d = (X.dists || []).filter(function (z) { return (z.dsr || []).some(function (r) { return r.id === id; }); })[0]; return String((d && X.dverBy && X.dverBy[d.dist]) || X.dver || ''); }
+  function snVer(id, dss) { var X = dss || S.dss; if (!X) return ''; var d = (X.dists || []).filter(function (z) { return (z.dsr || []).some(function (r) { return r.id === id; }); })[0]; var j = (X.jrV || {})[id]; return String((d && X.dverBy && X.dverBy[d.dist]) || X.dver || '') + (j ? '#' + j : ''); } /* jr-segar: + versi pengajuan Juragan salesman ini */
+  function jrVerBeda(b) { var a = (S.dss && S.dss.jrV) || {}; if (!b || !S.dss) return []; var L = []; (S.dss.dists || []).forEach(function (d) { (d.dsr || []).forEach(function (r) { if ((b[r.id] || '') !== (a[r.id] || '')) L.push(r.id); }); }); return L; } /* jr-segar: id salesman yang pengajuan Juragannya berubah */
   function snDay(t) { return t ? new Date(t).toDateString() : ''; }
   function snSame(id) { var v = snVer(id); return !!(v && S.aas && S.aas[id] && S.aasSnapVer && S.aasSnapVer[id] === v && snDay((S.aasSnapAt || {})[id]) === snDay(Date.now())); }
   function snMark(id, wajib) { S.aasOld = S.aasOld || {}; S.aasSoft = S.aasSoft || {}; S.aasOld[id] = 1; if (!wajib && snSame(id)) S.aasSoft[id] = 1; else delete S.aasSoft[id]; }
@@ -9423,7 +9424,7 @@ body.adm-kpi #dssNav { display: none !important; }
       if (res && res.ok) { S.offline = false; var samePer = S.dss && S.dss.period === res.period, verBeda = !!(S.dss && res.dver && S.dss.dver !== res.dver); /* ds-valid: ada upload baru sejak data DSR di HP dimuat -> DSR distributor yang berubah dimuat ulang (rev9des-1) */ if (verBeda) S.supTeam = null; S.dss = res; S.dssAt = Date.now(); S.dssCached = false; if (S.dssAll == null || !samePer) S.dssAll = S.role === 'AASM' && res.dists.length > 1;
         var Q = S.dsQuiet, dOf = {}; if (Q && Q.dl) (res.dists || []).forEach(function (dd) { (dd.dsr || []).forEach(function (r) { dOf[r.id] = dd.dist; }); });
         if (!samePer) { S.aas = {}; S.aasSnap = {}; S.aasSnapAt = {}; S.aasSnapVer = {}; S.aasOld = {}; S.aasSoft = {}; S.dsQuiet = null; }
-        else if (Q) { S.aasOld = S.aasOld || {}; Object.keys(S.aasSnap || {}).forEach(function (id) { if (!Q.dl || Q.dl.indexOf(dOf[id]) >= 0) snMark(id, false); }); } /* dv-diam (24 Nov 2026, user AASM): muat ulang otomatis = hanya DSR distributor yang berubah (Q.dl) / semua (15 menit), TANPA paksa hitung ulang server (cache server sudah ikut versi data), angka lama tetap tampil */
+        else if (Q) { S.aasOld = S.aasOld || {}; Object.keys(S.aasSnap || {}).forEach(function (id) { if (!Q.dl || Q.dl.indexOf(dOf[id]) >= 0 || Q.dl.indexOf(id) >= 0) snMark(id, false); }); } /* dv-diam (24 Nov 2026, user AASM): muat ulang otomatis = hanya DSR distributor yang berubah (Q.dl) / semua (15 menit), TANPA paksa hitung ulang server (cache server sudah ikut versi data), angka lama tetap tampil */
         else { S.aasOld = S.aasOld || {}; Object.keys(S.aasSnap || {}).forEach(function (id) { var tua = !S.aasSnapAt[id] || Date.now() - S.aasSnapAt[id] > DC_OLD; if (force || (snVer(id) ? !snSame(id) : verBeda || tua)) snMark(id, true); else if (tua) snMark(id, false); }); } /* rev9des-1 */
         S.aasFail = {}; S.aasTry = {}; renderDss(); aasNext(); dcSave(); tlBasiPaint(); }
       else if (S.dss) { S.dsQuiet = null; S.dssStale = (res && res.error) || 'Gagal memperbarui ringkasan'; renderDss(); }
@@ -9500,7 +9501,7 @@ body.adm-kpi #dssNav { display: none !important; }
   /* ds-auto (user: "selama online otomatis update? sinyal hilang / HP mati / force close bagaimana?"): TANPA polling. Cek ringan versi data saat aplikasi kembali ke layar,
      saat pindah menu (maks 1x/menit) & sebelum laporan. Versi beda -> muat ulang otomatis (bilah biru -> hijau). Sinyal hilang -> bilah merah; sinyal kembali -> muat ulang otomatis. */
   function dsQuiet(dl) { if (!S.dss || S.dssLoading || S.dssPast) return false; S.dsQuiet = { dl: dl && dl.length ? dl : null, at: Date.now() }; S.dsAuto = false; S.snapForce = false; S.aasInfl = {}; S.aasGen = (S.aasGen || 1) + 1; S.aasBusy = false; dssFetch(false); return true; } /* dv-diam: muat ulang otomatis tanpa pita biru & tanpa paksa hitung ulang server */
-  function dsVerChanged(r) { if (!r || !r.ok || !S.dss) return null; var a = S.dss.dverBy, b = r.dverBy; if (a && b && Object.keys(a).length) { var ch = Object.keys(a).filter(function (d) { return b[d] != null && b[d] !== a[d]; }); return ch; } return r.dver && S.dss.dver && r.dver !== S.dss.dver ? 'ALL' : null; } /* dv-dist: daftar distributor berubah ([] = tidak ada di cakupan), 'ALL' = semua (versi per distributor tidak tersedia), null = tidak berubah */
+  function dsVerChanged(r) { if (!r || !r.ok || !S.dss) return null; var a = S.dss.dverBy, b = r.dverBy; if (a && b && Object.keys(a).length) { var ch = Object.keys(a).filter(function (d) { return b[d] != null && b[d] !== a[d]; }); return ch.concat(jrVerBeda(r.jrV)); } return r.dver && S.dss.dver && r.dver !== S.dss.dver ? 'ALL' : null; } /* dv-dist: daftar distributor berubah ([] = tidak ada di cakupan), 'ALL' = semua (versi per distributor tidak tersedia), null = tidak berubah */
   function dsVerCheck(cb) { var done = function (x) { if (cb) cb(x); };
     if ((S.role !== 'DSS' && S.role !== 'AASM') || !S.dss || S.dssPast || S.dssLoading || !navigator.onLine) return done(false);
     if (!cb && Date.now() - (S.dvChk || 0) < 60000) return done(false); S.dvChk = Date.now(); var sk = S.code;
@@ -9516,7 +9517,7 @@ body.adm-kpi #dssNav { display: none !important; }
     google.script.run.withSuccessHandler(function (r) { if (S.code !== sk || !r || !r.ok || !r.dver) return; if (ADM.data.dver && r.dver !== ADM.data.dver) admLoad(); }).withFailureHandler(function () {}).dsrDataVer(S.code, deviceId()); }
   function smVerCheck() { if (!S.data || S.dss || S.role === 'ADMIN' || S.loading || !navigator.onLine) return; var sk = S.code;
     if (Date.now() - (S.lastLoad || 0) > DS_FULL_MS) { S.smFull = true; load(false); return; } /* muat ulang penuh berkala */
-    google.script.run.withSuccessHandler(function (r) { if (S.code !== sk || !r || !r.ok || !r.dver || !S.data || S.loading) return; var nv = S.data.dverDist && r.dverBy ? r.dverBy[S.data.dverDist] : null, beda = nv != null && S.data.dverD ? nv !== S.data.dverD : !!(S.data.dver && r.dver !== S.data.dver); /* dv-dist: salesman hanya memuat ulang bila distributornya berubah */ if (beda) { try { toast('Ada data baru, memperbarui otomatis…'); } catch (e) {} load(false); } })
+    google.script.run.withSuccessHandler(function (r) { if (S.code !== sk || !r || !r.ok || !r.dver || !S.data || S.loading) return; var nv = S.data.dverDist && r.dverBy ? r.dverBy[S.data.dverDist] : null, beda = nv != null && S.data.dverD ? nv !== S.data.dverD : !!(S.data.dver && r.dver !== S.data.dver); /* dv-dist: salesman hanya memuat ulang bila distributornya berubah */ if (beda) { try { toast('Ada data baru, memperbarui otomatis…'); } catch (e) {} load(false); } else if (r.jrV && !S.past && !S.sheet && S.data.me) { var jv = r.jrV[S.data.me.id] || ''; if (jv !== (S.data.jrV || '')) { S.data.jrV = jv; if (F('jr')) fetchF('jr'); } } /* jr-segar: hanya data Juragan */ })
       .withFailureHandler(function () {}).dsrDataVer(S.code, deviceId()); }
   function dsTick() {
     if (!document.hidden && navigator.onLine) {
@@ -11094,8 +11095,9 @@ function dvD() { var r = S.dss; if (DV.all && r && r.dists.length > 1) return ds
      ISI PILIHAN sama (laporan, KPI, DSR, Ringkas/Lengkap, filter Toko belum transaksi, hari, outlet). Kunci objek diurutkan agar urutan centang tidak berpengaruh. */
   function tlSig() { var on = function (o) { return Object.keys(o || {}).filter(function (k) { var v = o[k]; return v && (typeof v !== 'object' || Object.keys(v).length); }).sort().map(function (k) { var v = o[k]; return k + (v && typeof v === 'object' ? '(' + on(v) + ')' : ''); }).join(','); };
     var ids = tlIds(); return [on(TL.jn), on(TL.kp), ids ? ids.slice().sort().join(',') : '*', tlRinOn() ? 'L' : 'R', on(TL.tb), TL.hari || '', on(TL.outs), TL.nok ? 1 : 0].join('|'); }
-  function tlKeepSet(D, res) { TLK = { code: S.code, nm: tlNm(D), act: TL.pk.act, res: res, d: todayIso(), t: nowJam(), ver: String((S.dss && S.dss.dver) || ''), per: S.dssPast || '', sig: tlSig() }; }
-  function tlKeepGet(D) { var K = TLK; return K && K.code === S.code && K.nm === tlNm(D) && K.act === TL.pk.act && K.d === todayIso() && K.ver === String((S.dss && S.dss.dver) || '') && K.per === (S.dssPast || '') && K.sig === tlSig() ? K : null; }
+  function tlKeepVer() { var X = S.dss || {}; return String(X.dver || '') + JSON.stringify(X.jrV || {}); } /* jr-segar: kontak Juragan berubah = gambar lama tidak ditawarkan lagi */
+  function tlKeepSet(D, res) { TLK = { code: S.code, nm: tlNm(D), act: TL.pk.act, res: res, d: todayIso(), t: nowJam(), ver: tlKeepVer(), per: S.dssPast || '', sig: tlSig() }; }
+  function tlKeepGet(D) { var K = TLK; return K && K.code === S.code && K.nm === tlNm(D) && K.act === TL.pk.act && K.d === todayIso() && K.ver === tlKeepVer() && K.per === (S.dssPast || '') && K.sig === tlSig() ? K : null; }
   function tlAgain(res) { TL.ready = res; TL.view = 'prev'; TL.seq = null; TL.err = ''; TL.sent = {}; TL.sentOne = {}; TL.shTry = false; TL.lapOpen = false; TL.forceLap = false; TL.zoom = null; TL.capOpen = false; tlCopy(res.cap); tlapSheet(S.sheet, 0); }
   var TL_BATCH = 10; /* poin 8: kirim per bagian maks 10 gambar */
   function tlParts(res) { var a = []; for (var i = 0; i < res.list.length; i += TL_BATCH) a.push({ i: i, L: res.list.slice(i, i + TL_BATCH) }); return a; }
@@ -12162,7 +12164,7 @@ function dvD() { var r = S.dss; if (DV.all && r && r.dists.length > 1) return ds
   /* tl-segar (21 Nov 2026, user: laporan yg dikirim harus memakai data terbaru): tunggu ringkasan & SEMUA data DSR selesai dimuat ulang (tidak ada yg "lama"/belum termuat), maks 2 menit */
   /* rev9des-1: tombol Kirim tidak lagi dikunci; menunggunya di sini dengan progres "Menyiapkan data DSR n dari m", bisa dibatalkan. 4 menit belum lengkap = berhenti dengan pesan (bukan laporan setengah jadi). */
   /* rev9des-9 (user: "risiko memakai angka lama itu bahaya"): laporan HANYA dibuat bila server memastikan datanya terbaru & semua DSR termuat. Tidak bisa dipastikan = berhenti dengan alasan, bukan memakai angka lama. */
-  function tlVerNow() { var X = S.dss || {}, by = X.dverBy || {}, ds = tlDists(dvD()); return [S.dssPast || '', todayIso()].concat(S.dssPast ? [] : ds.length ? ds.map(function (d) { return by[d] || X.dver || ''; }) : [X.dver || '']).join('#'); }
+  function tlVerNow() { var X = S.dss || {}, by = X.dverBy || {}, ds = tlDists(dvD()); return [S.dssPast || '', todayIso()].concat(S.dssPast ? [] : ds.length ? ds.map(function (d) { return by[d] || X.dver || ''; }) : [X.dver || '']).concat(S.dssPast ? [] : Object.keys(X.jrV || {}).sort().map(function (k) { return k + X.jrV[k]; })).join('#'); }
   function tlAsk(cb) { if (!navigator.onLine) return cb('sinyal'); gsRetry('dsrDataVer', [S.code, deviceId()], function (r) { var by = (S.dss && S.dss.dverBy) || {}, ada = Object.keys(by);
       if (!S.dss || !r || !r.ok || !r.dver || ada.some(function (d) { return !r.dverBy || r.dverBy[d] == null; })) return cb('cek'); if (r.busy) return cb('upload', r.busy);
       var ch = dsVerChanged(r); if (ch === 'ALL' || (ch && ch.length)) return cb('beda', ch === 'ALL' ? null : ch); cb('sama'); }, function () { cb(navigator.onLine ? 'cek' : 'sinyal'); }, { tries: 3, timeout: 25000 }); }
@@ -13065,7 +13067,7 @@ function dvD() { var r = S.dss; if (DV.all && r && r.dists.length > 1) return ds
   window.__rssJr = { rows: jrXlsxRows, xlsx: jraXlsx, req: jrReq, mail: jrMailFor, rich: jrMailRich }; // untuk uji (seperti window.__rss)
   function jraAct(aksi, ids, alasan, after) {
     var sk = S.code; JRA.busy = true; renderSheet();
-    google.script.run.withSuccessHandler(function (res) { if (S.code !== sk) return; JRA.busy = false; if (res && res.success) { JRA.sel = {}; JRA.rej = ''; JRA.rejTxt = ''; toast(res.done + ' pengajuan diperbarui' + (res.skipped && res.skipped.length ? ' (' + res.skipped.length + ' dilewati karena status sudah berubah)' : '') + '.'); if (after) after(); jraLoad(); } else { toast('Gagal: ' + ((res && res.error) || 'coba lagi')); renderSheet(); } })
+    google.script.run.withSuccessHandler(function (res) { if (S.code !== sk) return; JRA.busy = false; if (res && res.success) { JRA.sel = {}; JRA.rej = ''; JRA.rejTxt = ''; toast(res.done + ' pengajuan diperbarui' + (res.skipped && res.skipped.length ? ' (' + res.skipped.length + ' dilewati karena status sudah berubah)' : '') + '.'); if (after) after(); jraLoad(); S.dvChk = 0; dsVerCheck(); /* jr-segar: laporan & daftar langsung memakai kontak baru */ } else { toast('Gagal: ' + ((res && res.error) || 'coba lagi')); renderSheet(); } })
       .withFailureHandler(function () { if (S.code !== sk) return; JRA.busy = false; toast('Tidak bisa terhubung.'); renderSheet(); }).jrAasmAct(S.code, deviceId(), ids, aksi, alasan || '');
   }
   // ===== event =====
